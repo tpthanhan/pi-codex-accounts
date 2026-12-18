@@ -3,7 +3,8 @@
 Switch Codex logins in Pi 1.10.0 without restarting the conversation. Independent of Orca. From this directory run `npm ci`, then `pi -e ./extensions/index.ts` to try it, or `pi install .` and `/reload` to install it persistently.
 
 - Select a model under `openai-codex` with `/model`. Use Pi's `/login` first if necessary.
-- `/account` or `/account list` shows `default` (Pi's original login) and saved email labels. The filled circle marks the selected provider.
+- `/account` opens a menu. Use ↑/↓ and Enter to switch directly, add a login, or list accounts. Esc cancels.
+- `/account list` shows `default` (Pi's original login) and saved email labels. The filled circle marks the selected provider.
 - `/account add user@example.com` starts official Codex OAuth. Choose browser or device code and sign in to the intended account. The email is a **label**, not verified identity. Prefer a private browser window to avoid signing back into your first account. Never paste credentials into chat.
 - `/account switch` opens the picker. `/account switch user@example.com` selects directly; `/account switch default` switches back. Pi waits for idle and selects the same model ID under the target provider. `/model` can also select account-specific models. Session history stays intact: **future prompts may send earlier conversation content to the selected account/workspace**. Start a fresh session when changing trust boundaries.
 - `/account usage` reports that 5h/weekly quota is unavailable, not actual usage.

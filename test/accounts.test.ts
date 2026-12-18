@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import { accountProviderId, registerAccount } from "../extensions/index.ts";
+import { accountMenu, accountProviderId, registerAccount } from "../extensions/index.ts";
 
 const primary = "openai-codex";
 const secondary = accountProviderId("user@example.test");
@@ -31,4 +31,17 @@ test("native runtime resolves the selected credential and never falls back to de
   assert.equal((await host.getAuth(model))?.auth.apiKey, "first");
   await store.delete(secondary);
   await assert.rejects(host.getAuth(target));
+});
+
+test("account menu switches directly, marks the active login and handles cancellation", async () => {
+  const choose = (index: number) => accountMenu([primary, secondary], primary, async (_, options) => {
+    assert.match(options[0], /default \(current\)/);
+    return options[index];
+  });
+  assert.equal(await choose(0), undefined);
+  assert.equal(await choose(1), "switch user@example.test");
+  assert.equal(await choose(2), "add");
+  assert.equal(await choose(3), "list");
+  assert.equal(await choose(-1), undefined);
+  assert.equal(await accountMenu([primary, secondary], secondary, async (_, options) => options[0]), "switch default");
 });

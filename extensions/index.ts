@@ -66,6 +66,16 @@ function loginUI(ctx: ExtensionCommandContext): AuthInteraction {
   };
 }
 
+export async function accountMenu(ids: string[], active: string | undefined, select: ExtensionCommandContext["ui"]["select"]) {
+  const choices = ids.map(id => ({
+    title: id === active ? `● ${label(id)} (current)` : `○ ${label(id)}`,
+    command: id === active ? undefined : `switch ${label(id)}`,
+  }));
+  choices.push({ title: "+ Add account", command: "add" }, { title: "List accounts", command: "list" });
+  const selected = await select("Codex accounts · Enter to switch · Esc to cancel", choices.map(item => item.title));
+  return choices.find(item => item.title === selected)?.command;
+}
+
 export default async function accounts(pi: ExtensionAPI) {
   const runtime = await ModelRuntime.create({
     authPath: join(getAgentDir(), "codex-accounts-auth.json"), modelsPath: null, refreshOnCreate: false,
@@ -85,9 +95,13 @@ export default async function accounts(pi: ExtensionAPI) {
   pi.registerCommand("account", {
     description: "Codex accounts: list | add [email] | switch [default|email] | usage",
     async handler(args, ctx) {
-      const [action, ...rest] = args.trim().split(/\s+/);
+      const command = args.trim() || (ctx.hasUI
+        ? await accountMenu(ids, ctx.model?.provider, (title, options) => ctx.ui.select(title, options))
+        : "list");
+      if (!command) return;
+      const [action, ...rest] = command.split(/\s+/);
       const input = rest.join(" ").toLowerCase();
-      if (!action || action === "list") {
+      if (action === "list") {
         ctx.ui.notify(ids.map(id => `${ctx.model?.provider === id ? "●" : "○"} ${label(id)}`).join("\n"));
         return;
       }
@@ -107,7 +121,7 @@ export default async function accounts(pi: ExtensionAPI) {
           await runtime.login(id, "oauth", loginUI(ctx));
           pi.registerProvider(provider);
           ids.push(id);
-          ctx.ui.notify(`Added ${label(id)}. Use /account switch.`);
+          ctx.ui.notify(`Added ${label(id)}. Use /account to switch.`);
         } catch {
           ctx.ui.notify("Sign-in cancelled or failed. Check /account after /reload before retrying.", "error");
         }
